@@ -1,29 +1,54 @@
 'use client'
 
 import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useEffect } from 'react'
 import CanvasScene from '@/components/CanvasScene'
 import Modal from '@/components/Modal'
 import { useUI } from '@/store/useUI'
 
 export default function Home() {
-  const { sceneLoaded, loadScene } = useUI()
+  const { sceneLoaded, canvasReady, loadScene, setCanvasReady } = useUI()
+  const [polarAngle, setPolarAngle] = useState(0)
+  
+  // 카메라 각도에 따른 바다 비율 계산
+  const calculateOceanRatio = (angle: number) => {
+    // 각도를 0~1 범위로 정규화 (0.5~1.5 라디안 범위를 0~1로)
+    const normalizedAngle = Math.max(0, Math.min(1, (angle - 0.5) / 1.0))
+    // 바다 비율: 0.9 (90%) ~ 0.7 (70%) - 전체적으로 바다 면적 증가
+    return 0.9 - (normalizedAngle * 0.2)
+  }
+  
+  const oceanRatio = calculateOceanRatio(polarAngle)
+  const skyRatio = 1 - oceanRatio
 
   return (
     <main className="relative w-full h-screen overflow-hidden bg-black">
-      {/* 3D 씬 - sceneLoaded가 true일 때만 렌더링 */}
-      <AnimatePresence>
+      {/* 3D 씬 - 항상 렌더링하되 sceneLoaded에 따라 표시/숨김 */}
+      <div className="absolute inset-0">
+        {/* 바다색 배경 - 동적 비율 (sceneLoaded일 때만 표시) */}
         {sceneLoaded && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1 }}
-            className="absolute inset-0"
-          >
-            <CanvasScene />
-          </motion.div>
+          <div 
+            className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-blue-600 to-blue-500"
+            style={{ height: `${oceanRatio * 100}%` }}
+          ></div>
         )}
-      </AnimatePresence>
+        
+        {/* 하늘색 배경 - 동적 비율 (sceneLoaded일 때만 표시) */}
+        {sceneLoaded && (
+          <div 
+            className="absolute top-0 left-0 w-full bg-gradient-to-b from-blue-300 to-blue-400"
+            style={{ height: `${skyRatio * 100}%` }}
+          ></div>
+        )}
+        
+        {/* 캔버스 - 항상 로드하되 투명도로 제어 */}
+        <div style={{ opacity: sceneLoaded ? 1 : 0, transition: 'opacity 1s ease-in-out' }}>
+          <CanvasScene 
+            onCameraChange={setPolarAngle} 
+            onCanvasReady={() => setCanvasReady(true)}
+          />
+        </div>
+      </div>
       
       {/* 모달 */}
       <Modal />
@@ -70,12 +95,17 @@ export default function Home() {
                   Welcome to my world
                 </p>
                 <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                  whileHover={{ scale: canvasReady ? 1.05 : 1 }}
+                  whileTap={{ scale: canvasReady ? 0.95 : 1 }}
                   onClick={loadScene}
-                  className="px-6 py-3 bg-white text-black rounded-lg hover:bg-gray-100 transition-colors"
+                  disabled={!canvasReady}
+                  className={`px-6 py-3 rounded-lg transition-colors ${
+                    canvasReady 
+                      ? 'bg-white text-black hover:bg-gray-100' 
+                      : 'bg-gray-500 text-gray-300 cursor-not-allowed'
+                  }`}
                 >
-                  Explore my world
+                  {canvasReady ? 'Explore my world' : 'Loading...'}
                 </motion.button>
               </div>
             </motion.div>

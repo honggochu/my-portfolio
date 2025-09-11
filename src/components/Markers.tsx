@@ -79,22 +79,22 @@ export default function Markers() {
     {
       id: 'project1',
       title: 'Bachelor Thesis',
-      position: [-2, 1.5, -2] as [number, number, number]
+      position: [-5, 1.5, -5] as [number, number, number]
     },
     {
       id: 'project2', 
       title: 'Master Thesis',
-      position: [2, 1.5, 2] as [number, number, number]
+      position: [5, 1.5, 5] as [number, number, number]
     },
     {
       id: 'project3',
       title: 'Recent Project 1',
-      position: [0, 1.5, -3] as [number, number, number]
+      position: [0, 1.5, -6] as [number, number, number]
     },
     {
       id: 'project4',
       title: 'Recent Project 2', 
-      position: [3, 1.5, 0] as [number, number, number]
+      position: [6, 1.5, 0] as [number, number, number]
     }
   ]
 

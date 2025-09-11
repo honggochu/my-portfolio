@@ -3,14 +3,14 @@
 import { useGLTF } from '@react-three/drei'
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Mesh } from 'three'
+import { Mesh, Group } from 'three'
 
 // GLTF 모델이 없을 경우를 위한 placeholder 컴포넌트
-function PlaceholderIsland() {
+function PlaceholderIsland({ isScrolling }: { isScrolling: boolean }) {
   const meshRef = useRef<Mesh>(null)
   
   useFrame((state) => {
-    if (meshRef.current) {
+    if (meshRef.current && isScrolling) {
       meshRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.1) * 0.1
     }
   })
@@ -21,6 +21,12 @@ function PlaceholderIsland() {
       <mesh ref={meshRef} position={[0, -1, 0]} castShadow receiveShadow>
         <boxGeometry args={[8, 2, 8]} />
         <meshStandardMaterial color="#8B4513" />
+      </mesh>
+      
+      {/* 그림자용 바닥 */}
+      <mesh position={[0, -2, 0]} receiveShadow>
+        <planeGeometry args={[50, 50]} />
+        <meshStandardMaterial color="#654321" />
       </mesh>
       
       {/* 섬의 중앙 부분 */}
@@ -48,8 +54,8 @@ function PlaceholderIsland() {
   )
 }
 
-export default function Island() {
-  const meshRef = useRef<Mesh>(null)
+export default function Island({ isScrolling }: { isScrolling: boolean }) {
+  const meshRef = useRef<Group>(null)
   
   // GLTF 모델 로드 시도 - 에러를 무시하고 로드
   let scene = null
@@ -57,15 +63,20 @@ export default function Island() {
   
   try {
     const gltf = useGLTF('/models/island.glb')
-    scene = gltf.scene
-    error = gltf.error
+    if (gltf && gltf.scene) {
+      scene = gltf.scene
+    } else {
+      console.log('GLTF 로드 실패 - scene이 없음:', gltf)
+      error = new Error('GLTF scene not found')
+    }
   } catch (e) {
     console.log('GLTF 로드 에러:', e)
     error = e
   }
   
   useFrame((state) => {
-    if (meshRef.current) {
+    // 섬 회전 (기존 로직)
+    if (meshRef.current && isScrolling) {
       meshRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.1) * 0.1
     }
   })
@@ -73,7 +84,7 @@ export default function Island() {
   // 에러가 있거나 씬이 없으면 placeholder 사용
   if (error || !scene) {
     console.log('Placeholder 섬을 사용합니다. 에러:', error)
-    return <PlaceholderIsland />
+    return <PlaceholderIsland isScrolling={isScrolling} />
   }
 
   // GLTF 모델이 성공적으로 로드된 경우
